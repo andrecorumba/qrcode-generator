@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de QR Code Rápido</title>
+    
+    <!-- Tailwind CSS para estilização rápida e bonita -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Biblioteca QRCode.js para gerar o código -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Ícones para visual (Lucide/FontAwesome alternative) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Animação suave para o aparecimento do QR Code */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Estilo personalizado para o fundo */
+        body {
+            background-color: #f3f4f6;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Cartão Principal -->
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+        
+        <!-- Cabeçalho -->
+        <div class="bg-indigo-600 p-6 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/20 text-white mb-3">
+                <i class="fa-solid fa-qrcode text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-white">Gerador de QR Code</h1>
+            <p class="text-indigo-100 text-sm mt-1">Transforme links em imagens instantaneamente</p>
+        </div>
+
+        <!-- Conteúdo -->
+        <div class="p-6 space-y-6">
+            
+            <!-- Área de Input -->
+            <div>
+                <label for="urlInput" class="block text-sm font-medium text-gray-700 mb-2">
+                    Insira o seu Link ou Texto
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-link text-gray-400"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="urlInput" 
+                        placeholder="https://exemplo.com" 
+                        class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition-colors shadow-sm"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <!-- Botão Gerar -->
+            <button 
+                onclick="generateQR()" 
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform active:scale-95 shadow-md flex items-center justify-center gap-2"
+            >
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                Gerar QR Code
+            </button>
+
+            <!-- Área de Resultado (Inicialmente oculta) -->
+            <div id="resultContainer" class="hidden flex-col items-center justify-center p-4 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                
+                <!-- Container do QR Code -->
+                <div id="qrcode" class="bg-white p-3 rounded-lg shadow-sm mb-4"></div>
+                
+                <p class="text-xs text-gray-500 mb-4 font-mono break-all text-center px-4" id="displayUrl"></p>
+
+                <!-- Botões de Ação -->
+                <div class="flex gap-3 w-full">
+                    <button 
+                        onclick="downloadQR()" 
+                        class="flex-1 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-indigo-600 font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm"
+                    >
+                        <i class="fa-solid fa-download"></i>
+                        Baixar PNG
+                    </button>
+                    <!-- Botão de limpar/resetar -->
+                    <button 
+                         onclick="resetApp()"
+                         class="bg-gray-200 hover:bg-gray-300 text-gray-600 py-2 px-3 rounded-lg transition-colors"
+                         title="Limpar"
+                    >
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Rodapé -->
+        <div class="bg-gray-50 px-6 py-3 border-t border-gray-100 text-center">
+            <p class="text-xs text-gray-400">Gera códigos localmente no seu navegador.</p>
+        </div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const urlInput = document.getElementById('urlInput');
+        const resultContainer = document.getElementById('resultContainer');
+        const qrcodeContainer = document.getElementById('qrcode');
+        const displayUrl = document.getElementById('displayUrl');
+
+        let qrcodeObj = null;
+
+        // Permite gerar ao pressionar "Enter"
+        urlInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+
+        function generateQR() {
+            const text = urlInput.value.trim();
+
+            // Validação simples
+            if (!text) {
+                alert("Por favor, insira um link ou texto primeiro.");
+                urlInput.focus();
+                return;
+            }
+
+            // Limpar QR Code anterior visualmente
+            qrcodeContainer.innerHTML = "";
+            
+            // Mostrar container de resultado com animação
+            resultContainer.classList.remove('hidden');
+            resultContainer.classList.add('fade-in');
+            
+            // Atualizar texto de display
+            displayUrl.innerText = text.length > 40 ? text.substring(0, 40) + '...' : text;
+
+            // Gerar novo QR Code
+            // Usamos um timeout pequeno para garantir que o DOM atualizou e a animação flua
+            setTimeout(() => {
+                qrcodeObj = new QRCode(qrcodeContainer, {
+                    text: text,
+                    width: 200,
+                    height: 200,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+                
+                // Adiciona título ao QR code gerado para acessibilidade
+                setTimeout(() => {
+                    const img = qrcodeContainer.querySelector('img');
+                    if(img) img.alt = "QR Code gerado para: " + text;
+                }, 100);
+            }, 50);
+        }
+
+        function downloadQR() {
+            // Encontrar a imagem gerada pela biblioteca
+            const img = qrcodeContainer.querySelector("img");
+            
+            if (img && img.src) {
+                // Criar link temporário para download
+                const link = document.createElement("a");
+                link.href = img.src;
+                link.download = "qrcode.png";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                // Fallback caso a biblioteca renderize canvas
+                const canvas = qrcodeContainer.querySelector("canvas");
+                if (canvas) {
+                    const link = document.createElement("a");
+                    link.href = canvas.toDataURL("image/png");
+                    link.download = "qrcode.png";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } else {
+                    alert("Erro ao gerar a imagem para download. Tente novamente.");
+                }
+            }
+        }
+
+        function resetApp() {
+            urlInput.value = "";
+            qrcodeContainer.innerHTML = "";
+            resultContainer.classList.add('hidden');
+            resultContainer.classList.remove('fade-in');
+            urlInput.focus();
+        }
+    </script>
+</body>
+</html>
